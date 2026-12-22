@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Listen</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;background:#17324d;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+h1{margin:0;font-size:1.7rem;font-weight:600;overflow-wrap:anywhere;max-width:100%}
+button{width:168px;height:168px;border:0;border-radius:50%;background:#ffc94d;cursor:pointer;display:grid;place-items:center}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:4px solid #fff;outline-offset:5px}
+svg{width:76px;height:76px;fill:#17324d}
+input{width:min(300px,80vw);accent-color:#ffc94d;height:28px}
+p{margin:0;font-size:1.05rem;min-height:1.5em;max-width:32ch;line-height:1.5}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<button id="btn" aria-label="Play" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d="M7 4v16l14-8z"/></svg></button>
+<input id="bar" type="range" min="0" max="1000" value="0" aria-label="Position" hidden>
+<p id="msg" role="status"></p>
+<audio id="audio" preload="auto"></audio>
+<script>
+const $ = id => document.getElementById(id), audio = $('audio');
+let file = '';
+try { file = decodeURIComponent(location.search.slice(1).split('&')[0]); } catch (e) {}
+if (!file) {
+  $('title').textContent = 'Scan a sticker to listen';
+} else {
+  const name = file.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+  $('title').textContent = document.title = name;
+  $('btn').hidden = $('bar').hidden = false;
+  audio.src = encodeURIComponent(file);   // only ever plays files from this site
+  $('btn').onclick = () => audio.paused ? audio.play().catch(() => {}) : audio.pause();
+  const show = playing => {
+    $('icon').setAttribute('d', playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l14-8z');
+    $('btn').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  };
+  audio.onplay = () => show(true);
+  audio.onpause = audio.onended = () => show(false);
+  audio.ontimeupdate = () => { if (audio.duration) $('bar').value = 1000 * audio.currentTime / audio.duration; };
+  $('bar').oninput = () => { if (audio.duration) audio.currentTime = $('bar').value / 1000 * audio.duration; };
+  audio.onerror = () => {
+    $('btn').hidden = $('bar').hidden = true;
+    $('msg').textContent = 'This recording could not be loaded.';
+  };
+  audio.play().catch(() => {});           // most phones will wait for a tap instead
+}
+</script>
+</body>
+</html>
